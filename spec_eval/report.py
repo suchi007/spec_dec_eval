@@ -65,12 +65,7 @@ def interval(pairs, primary, minimum):
         return None
     cells = []
     for left, right in pairs:
-        if (
-            not left.get(primary)
-            or right.get(primary) is None
-            or not left["seconds"]
-            or not right["seconds"]
-        ):
+        if not left.get(primary) or right.get(primary) is None or not left["seconds"] or not right["seconds"]:
             return None
         a, b = left["seconds"], right["seconds"]
         cells.append((left[primary] * a, a, right[primary] * b, b))
@@ -130,10 +125,11 @@ def latency_interval(groups):
     return {"point": observed, "lower": quantile(values, 0.025), "upper": quantile(values, 0.975)}
 
 
-def evaluate(rows, cfg):
+def evaluate(rows, cfg, case=None):
     policy, res, slo = cfg["policy"], cfg["resources"], cfg["slo"]
     primary = policy["primary"]
-    key = {k: rows[0][k] for k in ("experiment", "workload", "qps")}
+    fields = ("experiment", "workload", "qps")
+    key = {k: rows[0][k] for k in fields} if rows else dict(zip(fields, case))
     groups = defaultdict(lambda: {a: {} for a in ARMS})
     invalid, reject = set(), set()
     engines = {a: set() for a in ARMS}
@@ -143,6 +139,30 @@ def evaluate(rows, cfg):
             invalid.add("duplicate_request")
         ids[e["request_id"]] = e
         engines[e["arm"]].add(e["engine"])
+    if cfg.get("plan"):
+        entry = next(
+            (r for r in cfg["plan"] if r["workload"] == key["workload"] and r["qps"] == key["qps"]), None
+        )
+        if entry is None:
+            invalid.add("unplanned_case")
+        elif not rows:
+            invalid.add("missing_planned_case")
+        else:
+            if len(groups) != entry["pairs"]:
+                invalid.add("planned_pairs_mismatch")
+            for arm in ARMS:
+                if engines[arm] != {entry[arm + "_engine"]}:
+                    invalid.add("planned_engine_mismatch")
+                for group in groups.values():
+                    offsets = sorted(
+                        e["planned_offset_ms"]
+                        for e in group[arm].values()
+                        if e.get("planned_offset_ms") is not None
+                    )
+                    if any(abs(t - 1000 * i / entry["qps"]) > 0.01 for i, t in enumerate(offsets)):
+                        invalid.add("planned_qps_mismatch")
+                if any(len(group[arm]) != entry["requests_per_run"] for group in groups.values()):
+                    invalid.add("planned_requests_mismatch")
     details = {a: stats([list(g[a].values()) for g in groups.values() if g[a]], res[a], slo) for a in ARMS}
     if any(len(names) != 1 for names in engines.values()):
         invalid.add("missing_or_mixed_engine")
@@ -269,7 +289,10 @@ def reports(events, cfg):
     for e in events:
         if e["source"] == "dataset":
             cases[e["experiment"], e["workload"], e["qps"]].append(e)
-    return [evaluate(cases[key], cfg) for key in sorted(cases)]
+    for experiment in {k[0] for k in cases}:
+        for item in cfg.get("plan", []):
+            cases.setdefault((experiment, item["workload"], item["qps"]), [])
+    return [evaluate(cases[key], cfg, key) for key in sorted(cases)]
 
 
 def markdown(report):

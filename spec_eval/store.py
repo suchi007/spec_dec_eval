@@ -38,6 +38,8 @@ class Store:
         CREATE INDEX IF NOT EXISTS expiry ON events(source, received);
         """)
         self.cfg = {k: v for k, v in cfg.items() if k != "limits"}
+        if not self.cfg.get("plan"):
+            self.cfg.pop("plan", None)  # Keep previous unplanned experiment snapshots compatible.
         self.limits = cfg["limits"]
         self._lock = RLock()
         self._cache_lock = RLock()
@@ -58,6 +60,16 @@ class Store:
                     if stored and json.loads(stored[0]) != self.cfg:
                         raise Conflict("scoring policy changed, use a new experiment")
                     conn.execute("INSERT OR IGNORE INTO experiments VALUES (?,?)", (exp, encode(self.cfg)))
+                # Reserve even the unsubmitted buckets so early stopping cannot hide them.
+                if self.cfg.get("plan"):
+                    conn.executemany(
+                        "INSERT OR IGNORE INTO cases VALUES (?,?,?)",
+                        (
+                            (name, item["workload"], item["qps"])
+                            for name in {e["experiment"] for e in events if e["source"] == "dataset"}
+                            for item in self.cfg["plan"]
+                        ),
+                    )
                 for e in events:
                     eid = encode([e[k] for k in KEY])
                     body = encode(e)
@@ -103,9 +115,7 @@ class Store:
             conn.execute("INSERT OR IGNORE INTO experiments VALUES (?,?)", (exp, encode(self.cfg)))
             cur = conn.execute("INSERT OR IGNORE INTO native VALUES (?,?,?)", (rowid, exp, encode(pair)))
             if not cur.rowcount:
-                if conn.execute("SELECT body FROM native WHERE id=?", (rowid,)).fetchone()[0] != encode(
-                    pair
-                ):
+                if conn.execute("SELECT body FROM native WHERE id=?", (rowid,)).fetchone()[0] != encode(pair):
                     raise Conflict("different data for existing offline run")
                 return False
             key = encode(["offline", exp, pair["workload"], pair["engine"]])
@@ -150,7 +160,7 @@ class Store:
                             case,
                         ).fetchall()
                 if version != current:
-                    value = evaluate([json.loads(r[0]) for r in batch], json.loads(configs[name]))
+                    value = evaluate([json.loads(r[0]) for r in batch], json.loads(configs[name]), case)
                     self._cache[case] = current, value
                 result.append(value)
             rules = {

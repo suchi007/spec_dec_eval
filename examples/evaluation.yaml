@@ -34,3 +34,7 @@ limits:
   max_series: 256
   max_cases: 128
   online_retention_hours: 24
+# 正式评审时填写 manifest 并在下方预登记全部任务与等间隔开环负载。
+# plan:
+#   - {workload: chat, qps: 4, pairs: 8, requests_per_run: 120, base_engine: vllm-ascend, spec_engine: vllm-ascend}
+#   - {workload: chat, qps: 10, pairs: 8, requests_per_run: 120, base_engine: vllm-ascend, spec_engine: vllm-ascend}

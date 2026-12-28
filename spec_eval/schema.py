@@ -33,6 +33,7 @@ DEFAULTS = {
         "min_gain": 0.05,
         "primary": "goodput_per_card",
     },
+    "plan": [],
     "limits": {"max_series": 256, "max_cases": 128, "online_retention_hours": 24},
 }
 LABELS = ("experiment", "source", "engine", "arm", "workload")
@@ -85,6 +86,9 @@ def config(path=None, *, overrides=None):
             check(key in dst, f"unknown setting {key}")
             if isinstance(dst[key], dict):
                 merge(dst[key], val)
+            elif isinstance(dst[key], list):
+                check(isinstance(val, list), "plan must be a list")
+                dst[key] = deepcopy(val)
             elif isinstance(dst[key], str):
                 check(
                     isinstance(val, str) and 0 < len(val) <= 256 and val.isprintable(),
@@ -105,6 +109,22 @@ def config(path=None, *, overrides=None):
     for x in [*data["limits"].values(), p["min_requests_per_run"], p["min_pairs"]]:
         check(type(x) is int and x > 0, "expected a positive integer")
     check(p["min_pairs"] >= 2, "at least 2 independent pairs required")
+    seen = set()
+    check(len(data["plan"]) <= data["limits"]["max_cases"], "plan exceeds case limit")
+    for row in data["plan"]:
+        check(
+            isinstance(row, dict)
+            and set(row) == {"workload", "qps", "pairs", "requests_per_run", "base_engine", "spec_engine"},
+            "invalid plan entry",
+        )
+        for field in ("workload", "base_engine", "spec_engine"):
+            check(isinstance(row[field], str) and LABEL_RE.fullmatch(row[field]), f"invalid plan {field}")
+        check(number(row["qps"], "qps", 1e7) > 0, "plan qps must be positive")
+        for field in ("pairs", "requests_per_run"):
+            check(type(row[field]) is int and row[field] >= p["min_" + field], f"invalid plan {field}")
+        key = row["workload"], row["qps"]
+        check(key not in seen, "duplicate workload and qps in plan")
+        seen.add(key)
     for item in data["resources"].values():
         check(min(item.values()) > 0, "positive card count and total hourly cost required")
     return data
@@ -122,17 +142,13 @@ def validate(obj):
     )
     check(e["source"] in ("dataset", "online") and e["arm"] in ("base", "spec"), "invalid source or arm")
     e["qps"] = float(number(e.get("qps", 0), "qps", 1e7))
-    check(
-        (e["source"] == "dataset") == (e["qps"] > 0), "dataset qps must be positive, online qps must be 0"
-    )
+    check((e["source"] == "dataset") == (e["qps"] > 0), "dataset qps must be positive, online qps must be 0")
     check(number(e.get("start_s"), "start_s") <= number(e.get("end_s"), "end_s"), "end precedes start")
     check(type(e.get("ok")) is bool, "ok must be a boolean")
     for key in ("stream", "quality_ok"):
         check(e.get(key) is None or type(e[key]) is bool, f"invalid {key}")
     if e.get("error_kind") is not None:
-        check(
-            isinstance(e["error_kind"], str) and LABEL_RE.fullmatch(e["error_kind"]), "invalid error_kind"
-        )
+        check(isinstance(e["error_kind"], str) and LABEL_RE.fullmatch(e["error_kind"]), "invalid error_kind")
     for key in ("input_tokens", "output_tokens", "planned_requests", "planned_repeats"):
         if e.get(key) is not None:
             check(type(e[key]) is int and 0 <= e[key] <= 100_000_000, f"invalid {key}")

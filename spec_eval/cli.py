@@ -151,7 +151,16 @@ def render(args):
         args.out.write_text(content + "\n", encoding="utf-8")
     else:
         print(content)
-    if args.require_pass and (not data["cases"] or not all(c["pass"] for c in data["cases"])):
+    if args.require_plan:
+        if not args.experiment:
+            raise ValueError("--require-plan needs a single --experiment")
+        cfg = data["config"][args.experiment]
+        if not cfg.get("plan") or any(v.strip() in ("", "unspecified") for v in cfg["manifest"].values()):
+            print("A registered workload plan and complete manifest are required.", file=sys.stderr)
+            raise SystemExit(2)
+    if (args.require_plan or args.require_pass) and (
+        not data["cases"] or not all(c["pass"] for c in data["cases"])
+    ):
         raise SystemExit(2)
 
 
@@ -194,6 +203,11 @@ def parser():
             cmd.add_argument("--experiment")
             cmd.add_argument("--format", choices=["json", "md"], default="md")
             cmd.add_argument("--out", type=Path)
+            cmd.add_argument(
+                "--require-plan",
+                action="store_true",
+                help="require a complete manifest, a pre-registered plan and every replay case to pass",
+            )
             cmd.add_argument(
                 "--require-pass",
                 action="store_true",

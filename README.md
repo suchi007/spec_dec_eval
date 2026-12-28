@@ -11,6 +11,10 @@
 | 原生离线批处理 | DeepInfer 原生脚本或统一的双臂 summary.json | 对等输入和输出下每卡吞吐、成本。没有流式时间戳时不推断用户时延 |
 | 内部归因 | vLLM、vLLM Ascend、SGLang、DeepInfer 钩子、Prometheus 映射、逐轮 JSONL、昇腾 profiler | 提案利用、实际提交、验证开销、缓存、通信和设备工作量 |
 
+下图为实际 Grafana 页面。数据由合成请求生成，图中增益只用于演示验收逻辑。
+
+![Grafana 展示同一负载下两组的每卡达标吞吐、95% 区间、成本和延迟](docs/grafana-demo.png)
+
 ## 快速体验
 
 运行需要 Docker Compose v2，验证脚本使用 Python 3 标准库。无需推理硬件或 API key。以下操作仅导入可重复的合成数据。
@@ -71,7 +75,7 @@ spec-eval proxy --upstream http://127.0.0.1:8001 \
 
 - [DeepInfer 原生跑法](docs/engines.md)提供独立离线入口、StepStats 钩子与配对摘要导入，依赖上游对应版本和模型环境。开放兼容 HTTP 接口的引擎可以直接使用 bench 和 proxy。
 - [逐轮统计](docs/methodology.md)可执行 `python -m spec_eval.rounds examples/rounds.jsonl`。另用 `python -m spec_eval.profile --help` 分析昇腾导出文件，诊断数据与计分数据分开保存。
-- 独立控制器执行 `spec-eval report --experiment trial --format json --out result.json --require-pass`。退出 0 表示已收到的配对回放档全部通过，2 表示有档位未达标或证据不足，仅原生批处理也不会通过此在线门禁。运行异常退出非零。控制器还需复核报告中是否包含预登记的全部任务和档位。
+- 正式验收时在评测配置里[登记完整实验计划](docs/methodology.md#agent-自动验收)，填写 manifest。独立控制器执行 `spec-eval report --experiment trial --format json --out result.json --require-plan`。退出 0 表示所有计划档位通过，2 表示存在未通过、缺测或证据不足。仅原生批处理无法通过此门禁。开发阶段可用 `--require-pass` 检查已上报的档位。
 - 评分默认最大化每卡达标请求速率，也可选择合并请求的末字 p95 降幅。服务质量、P99 停顿、错误率与成本同时受约束。保留独立的测试集和评测程序，避免 Agent 改写目标。
 
 ## 开发和验证

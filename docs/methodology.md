@@ -51,8 +51,29 @@ flowchart LR
 - 每卡达标吞吐 = 达标数 / 累计秒数 / 配置的总卡数。费用 = 累计秒数 × 整组每小时费用 / 3600。每百万达标输出成本 = 费用 × 10⁶ / 达标输出数。每千达标请求成本 = 费用 × 1000 / 达标数。计入草稿、目标、预填充分摊与其他成本。无有效分母时保留空值。
 - 主目标 goodput_per_card 的改善为候选 / 基线 − 1，延迟目标 e2e_p95_ms 为 1 − 候选 / 基线。区间以整组独立回放为单位，成对有放回抽取 2,000 次，保留各组内全部请求与权重，每次重新计算总量比率或合并分布的 p95。取 2.5% 和 97.5% 分位点。样本不足、零基线或无可用变异不作肯定判断。
 - 证据不足时为 insufficient。其余实验只有在主目标点估计达到最小改善、下界大于零、质量一致、候选每组达到目标达标率和错误率限制、合并的 p99 停顿及单位成本没有超预算时为 pass。其他为 reject。点估计达到 5% 且下界为正，不等同于有统计把握至少提升 5%。
-- 聚合维度为 experiment × workload × qps，每个维度独立验收。使用 report --require-pass 时，所选实验须至少包含一档受控回放且所有回放档均通过。原生批处理仅提供离线比较。不要把临时中间结果当作正式结论。独立执行器需要检查预登记的全部实验档都已上传。
+- 聚合维度为 experiment × workload × qps，每个维度独立验收。使用 report --require-pass 时，所选实验须至少包含一档受控回放且所有回放档均通过。原生批处理仅提供离线比较。不要把临时中间结果当作正式结论。正式评审用下方的计划检查。
 - 回放的实测请求速率与最大稳定容量不同。开环继续升压，监测实际发出率、积压斜率、延迟漂移和拒绝。两组都能完全达标时优先比较时延。按每卡最高稳定达标 QPS 比较容量，不对最高已测档外推。
+
+## Agent 自动验收
+
+把下方示例作为顶层 `plan` 加入独立控制器持有的 evaluation.yaml。修改 manifest 的占位值，登记实际版本、数据集摘要、精度和资源。每个任务可单独设置请求量、引擎和配对次数。示例的三个档位分别运行一次 bench，指定对应的 `--workload`、`--qps`、`--repeats 8`，每次使用 120 行数据，基线和投机引擎名均为 vllm-ascend。
+
+```yaml
+plan:
+  - {workload: chat, qps: 4, pairs: 8, requests_per_run: 120, base_engine: vllm-ascend, spec_engine: vllm-ascend}
+  - {workload: chat, qps: 10, pairs: 8, requests_per_run: 120, base_engine: vllm-ascend, spec_engine: vllm-ascend}
+  - {workload: code, qps: 4, pairs: 8, requests_per_run: 120, base_engine: vllm-ascend, spec_engine: vllm-ascend}
+```
+
+```bash
+spec-eval report --experiment trial --format json --out result.json --require-plan
+```
+
+第一批数据集事件写入后锁定全部档位。未提交的档位以 `missing_planned_case` 出现在 JSON、Markdown 和 Grafana。多出的档位、错用引擎、错误的重复组数或单组行数均使证据无效。计划模式对应 bench 的等间隔开环发送，从零起按每个序号 / QPS 核对计划偏移，允许 0.01 ms 的舍入误差。非均匀到达轨迹可不设置 plan，单独做配对回放。
+
+严格模式只接受单个实验，要求 manifest 全部填写、存在非空计划且全部测试档通过。退出码 0 为通过，2 为未通过或证据不足。参数、网络、文件和空实验等异常也会退出非零。控制器只认 0。配置在采集器上生效，同一实例的新实验共用当前配置，改变计划时另起实例或更新配置并换实验名。请在独立实例上运行默认 demo。
+
+计划核对无法验证部署环境的真实性。负责发压的可信进程仍需从固定位置加载数据，并独立核验模型、制品、卡数和配置。未经授权的候选进程不应能写事件或访问隐藏测试集。
 
 ## 如何解释一次退化
 
