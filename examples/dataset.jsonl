@@ -1,0 +1,4 @@
+{"messages":[{"role":"user","content":"用一句话解释什么是投机解码。"}],"max_tokens":64,"temperature":0,"stream":true}
+{"messages":[{"role":"user","content":"列出三种常用排序算法。"}],"max_tokens":64,"temperature":0,"stream":true}
+{"messages":[{"role":"user","content":"计算 37 × 89，并简述计算过程。"}],"max_tokens":64,"temperature":0,"stream":true}
+{"messages":[{"role":"user","content":"用 Python 写一个求列表最大值的函数。"}],"max_tokens":96,"temperature":0,"stream":true}

@@ -1,0 +1,26 @@
+# Edit before use. URLs resolve in the collector's network namespace.
+interval_seconds: 5
+timeout_seconds: 3
+engines:
+  - engine: vllm-ascend
+    arm: base
+    url: http://127.0.0.1:8000/metrics
+  - engine: vllm-ascend
+    arm: spec
+    url: http://127.0.0.1:8001/metrics
+    # token_env: SDE_SPEC_KEY
+    # match: {model_name: "local-model"}
+  # - engine: sglang
+  #   arm: spec
+  #   url: http://127.0.0.1:30000/metrics
+  # - engine: deepinfer
+  #   arm: spec
+  #   url: http://127.0.0.1:9909/metrics
+  # - engine: private-model
+  #   adapter: custom
+  #   arm: spec
+  #   url: http://127.0.0.1:9600/metrics
+  #   metrics:
+  #     drafts: custom_nonempty_spec_rounds_total
+  #     accepted_tokens: custom_accepted_drafts_total
+  #     running: custom_running

@@ -1,0 +1,36 @@
+# 示例门槛，首次写入后锁定该 experiment 的有效配置。更换口径使用新的实验名。
+# 显式记录版本与制品摘要。不要在配置或标签里写访问令牌、用户内容或机器私密信息。
+manifest:
+  target: unspecified
+  tokenizer: unspecified
+  hardware: unspecified
+  runtime: unspecified
+  precision: unspecified
+  cache_policy: unspecified
+  base_revision: unspecified
+  spec_revision: unspecified
+  dataset: unspecified
+slo:
+  ttft_ms: 500
+  tpot_ms: 30
+  e2e_ms: 6000
+  max_gap_ms: 150
+resources:
+  # 每组总小时费用，含草稿、预填充与其他独占成本。币种需一致。
+  base: {cards: 2, hourly_cost: 20}
+  spec: {cards: 2, hourly_cost: 20}
+policy:
+  quality: exact  # exact 比较配对输出哈希，external 要求独立质量校验者提交 quality_ok
+  min_pairs: 5
+  min_requests_per_run: 100
+  target_slo_ratio: 0.95
+  max_error_ratio: 0.01
+  max_lag_p99_ms: 100
+  max_gap_p99_regression: 0.10
+  max_cost_regression: 0.05
+  min_gain: 0.05
+  primary: goodput_per_card  # 或 e2e_p95_ms。后者按时延下降比例计算改善
+limits:
+  max_series: 256
+  max_cases: 128
+  online_retention_hours: 24

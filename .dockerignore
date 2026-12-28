@@ -1,0 +1,6 @@
+**
+!pyproject.toml
+!README.md
+!spec_eval/
+!spec_eval/**
+**/__pycache__

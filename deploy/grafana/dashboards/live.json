@@ -1,0 +1,1654 @@
+{
+  "uid": "sde-live",
+  "title": "投机解码 · 流量与引擎",
+  "schemaVersion": 40,
+  "version": 1,
+  "editable": false,
+  "refresh": "15s",
+  "tags": [
+    "spec-eval"
+  ],
+  "timezone": "browser",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "切换到配对评估",
+      "url": "/d/sde-report"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "name": "source",
+        "label": "流量来源",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "sde-prom"
+        },
+        "query": "label_values(sde_requests_total, source)",
+        "definition": "label_values(sde_requests_total, source)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "current": {}
+      },
+      {
+        "type": "query",
+        "name": "experiment",
+        "label": "实验",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "sde-prom"
+        },
+        "query": "label_values(sde_requests_total{source=\"${source:raw}\"}, experiment)",
+        "definition": "label_values(sde_requests_total{source=\"${source:raw}\"}, experiment)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "current": {}
+      },
+      {
+        "type": "query",
+        "name": "workload",
+        "label": "任务",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "sde-prom"
+        },
+        "query": "label_values(sde_requests_total{experiment=\"${experiment:raw}\",source=\"${source:raw}\"}, workload)",
+        "definition": "label_values(sde_requests_total{experiment=\"${experiment:raw}\",source=\"${source:raw}\"}, workload)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "current": {}
+      },
+      {
+        "type": "query",
+        "name": "engine",
+        "label": "引擎采集目标",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "sde-prom"
+        },
+        "query": "label_values(sde_engine_up, engine)",
+        "definition": "label_values(sde_engine_up, engine)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "allValue": ".+"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**${source} / ${experiment} / ${workload}**　显示抓取窗口内请求计数的增量，默认分组观察 base 与 spec。离线批量导入请查看配对评估。曲线不代表因果收益。"
+      },
+      "transparent": true
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "请求速率",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sum by (arm,engine) (rate(sde_requests_total{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval]))",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "达标请求速率",
+      "gridPos": {
+        "x": 8,
+        "y": 3,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sum by (arm,engine) (rate(sde_good_requests_total{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval]))",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "联合达标率",
+      "gridPos": {
+        "x": 16,
+        "y": 3,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sum by (arm,engine) (rate(sde_good_requests_total{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval])) / (sum by (arm,engine) (rate(sde_requests_total{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "输出速率",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sum by (arm,engine) (rate(sde_output_tokens_total{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval]))",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:tok/s",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "达标输出速率",
+      "gridPos": {
+        "x": 8,
+        "y": 11,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sum by (arm,engine) (rate(sde_good_tokens_total{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval]))",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:tok/s",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "请求成功率",
+      "gridPos": {
+        "x": 16,
+        "y": 11,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sum by (arm,engine) (rate(sde_success_total{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval])) / (sum by (arm,engine) (rate(sde_requests_total{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "首字时延 p95",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "窗口内直方图分位数为近似值。精确的离线比较使用逐请求配对评估。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "1000 * histogram_quantile(0.95, sum by (arm,engine,le) (rate(sde_ttft_seconds_bucket{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval])))",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "每个输出 token 时延 p95",
+      "gridPos": {
+        "x": 8,
+        "y": 19,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "窗口内直方图分位数为近似值。精确的离线比较使用逐请求配对评估。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "1000 * histogram_quantile(0.95, sum by (arm,engine,le) (rate(sde_tpot_seconds_bucket{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval])))",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "末字时延 p95",
+      "gridPos": {
+        "x": 16,
+        "y": 19,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "窗口内直方图分位数为近似值。精确的离线比较使用逐请求配对评估。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "1000 * histogram_quantile(0.95, sum by (arm,engine,le) (rate(sde_e2e_seconds_bucket{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval])))",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "最长可见停顿 p99",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "窗口内直方图分位数为近似值。精确的离线比较使用逐请求配对评估。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "1000 * histogram_quantile(0.99, sum by (arm,engine,le) (rate(sde_max_gap_seconds_bucket{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval])))",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "压测端发送延迟 p99",
+      "gridPos": {
+        "x": 8,
+        "y": 27,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "窗口内直方图分位数为近似值。精确的离线比较使用逐请求配对评估。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "1000 * histogram_quantile(0.99, sum by (arm,engine,le) (rate(sde_lag_seconds_bucket{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval])))",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "输出计数缺失率",
+      "gridPos": {
+        "x": 16,
+        "y": 27,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "缺失 token 数时，输出速率不能作为完整吞吐使用。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sum by (arm,engine) (rate(sde_missing_tokens_total{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval])) / (sum by (arm,engine) (rate(sde_requests_total{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",source=\"${source:raw}\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**引擎实例观测**　仅下方曲线使用引擎采集目标筛选。引擎可能同时承载多个任务，请勿把实例级数据归属于上方的单个实验。未启用或缺少计数器时留空。"
+      },
+      "transparent": true
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "引擎采集可用性",
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 6,
+        "h": 7
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_engine_up{engine=~\"${engine:regex}\"}",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "运行请求",
+      "gridPos": {
+        "x": 6,
+        "y": 38,
+        "w": 6,
+        "h": 7
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_engine_running{engine=~\"${engine:regex}\"}",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "排队请求",
+      "gridPos": {
+        "x": 12,
+        "y": 38,
+        "w": 6,
+        "h": 7
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_engine_waiting{engine=~\"${engine:regex}\"}",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "KV 缓存使用率",
+      "gridPos": {
+        "x": 18,
+        "y": 38,
+        "w": 6,
+        "h": 7
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_engine_kv_usage_ratio{engine=~\"${engine:regex}\"}",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "接受数 / 验证数",
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "要求实际验证数，包含分支与裁剪时必须单独解释。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "rate(sde_engine_accepted_tokens_total{engine=~\"${engine:regex}\"}[$__rate_interval]) / (rate(sde_engine_verified_tokens_total{engine=~\"${engine:regex}\"}[$__rate_interval]) > 0)",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "接受数 / 提案数",
+      "gridPos": {
+        "x": 8,
+        "y": 45,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "不同后端可能仅暴露调度提案计数，比较前请核对口径。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "rate(sde_engine_accepted_tokens_total{engine=~\"${engine:regex}\"}[$__rate_interval]) / (rate(sde_engine_proposed_tokens_total{engine=~\"${engine:regex}\"}[$__rate_interval]) > 0)",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "实际每序列轮提交量",
+      "gridPos": {
+        "x": 16,
+        "y": 45,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "依赖提交埋点。包含未启用投机与回退轮。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "rate(sde_engine_committed_tokens_total{engine=~\"${engine:regex}\"}[$__rate_interval]) / (rate(sde_engine_sequence_rounds_total{engine=~\"${engine:regex}\"}[$__rate_interval]) > 0)",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:tok",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "投机序列轮速率",
+      "gridPos": {
+        "x": 0,
+        "y": 53,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "单个批次可能包含多条投机序列。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "rate(sde_engine_drafts_total{engine=~\"${engine:regex}\"}[$__rate_interval])",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:轮/s",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "引擎自报接受率",
+      "gridPos": {
+        "x": 8,
+        "y": 53,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "仅在引擎直接提供此值时可见。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_engine_acceptance_ratio{engine=~\"${engine:regex}\"}",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "引擎自报接受长度",
+      "gridPos": {
+        "x": 16,
+        "y": 53,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "后端可能将额外的目标 token 计入长度。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_engine_acceptance_length{engine=~\"${engine:regex}\"}",
+          "legendFormat": "{{arm}} · {{engine}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:tok",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "逐位置接受速率 · 位置从 0 开始",
+      "gridPos": {
+        "x": 0,
+        "y": 61,
+        "w": 24,
+        "h": 9
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "这里是位置接受计数的速率。动态长度下各位置覆盖不同，不能直接当作条件概率。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "rate(sde_engine_accepted_position_total{engine=~\"${engine:regex}\"}[$__rate_interval])",
+          "legendFormat": "{{arm}} · {{engine}} · 位置 {{position}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:tok/s",
+          "decimals": 2,
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 7,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 26,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**昇腾独立诊断快照**　下方展示最近一次导入的单 rank 采样，不跟随上方流量筛选。请核对采样时间和对照配置。多流累计工作量不能相加还原总时延。"
+      },
+      "transparent": true
+    },
+    {
+      "id": 27,
+      "type": "stat",
+      "title": "每个提交 token 的累计算子时间",
+      "gridPos": {
+        "x": 0,
+        "y": 73,
+        "w": 12,
+        "h": 7
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_profile_kernel_work_seconds_per_token",
+          "legendFormat": "{{arm}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 28,
+      "type": "stat",
+      "title": "各阶段 Step p95",
+      "gridPos": {
+        "x": 12,
+        "y": 73,
+        "w": 12,
+        "h": 7
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_profile_step_p95_seconds",
+          "legendFormat": "{{arm}} · {{component}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 29,
+      "type": "stat",
+      "title": "窗口算子累计时间",
+      "gridPos": {
+        "x": 0,
+        "y": 80,
+        "w": 12,
+        "h": 7
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_profile_kernel_work_seconds",
+          "legendFormat": "{{arm}} · {{op_class}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 30,
+      "type": "stat",
+      "title": "诊断文件更新时间",
+      "gridPos": {
+        "x": 12,
+        "y": 80,
+        "w": 12,
+        "h": 7
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "node_textfile_mtime_seconds{job=\"sde-profile\"} * 1000",
+          "legendFormat": "{{file}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsIso",
+          "decimals": 3,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

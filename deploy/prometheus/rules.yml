@@ -1,0 +1,49 @@
+# Operational alerts only. Offline release decisions live in the paired evaluator.
+groups:
+  - name: sde-observation
+    rules:
+      - record: sde:online_requests:rate5m
+        expr: sum by (experiment, workload, engine, arm) (rate(sde_requests_total{source="online"}[5m]))
+      - record: sde:online_slo:ratio5m
+        expr: |
+          sum by (experiment, workload, engine, arm) (rate(sde_good_requests_total{source="online"}[5m]))
+          / (sde:online_requests:rate5m > 0)
+      - alert: SDECollectorUnavailable
+        expr: up{job="spec-eval"} == 0 or absent(up{job="spec-eval"})
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: 评估采集器不可达
+          description: 检查 Prometheus 抓取目标、采集器健康检查与抓取耗时。
+      - alert: SDEEngineUnavailable
+        expr: sde_engine_up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 引擎指标抓取失败
+          description: '检查 {{ $labels.engine }} / {{ $labels.arm }} 的指标地址、授权和适配配置。'
+      - alert: SDELowOnlineSLO
+        expr: |
+          (sde:online_slo:ratio5m < 0.95)
+          and (sde:online_requests:rate5m >= 0.5)
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: 线上联合达标率持续低于示例阈值
+          description: '{{ $labels.experiment }} / {{ $labels.workload }} / {{ $labels.engine }} / {{ $labels.arm }} 近五分钟达标率低于 95%，检查流量结构与尾延迟。'
+      - alert: SDEUsageMissing
+        expr: |
+          (
+            sum by (experiment, workload, engine, arm) (rate(sde_missing_tokens_total{source="online"}[5m]))
+            / (sde:online_requests:rate5m > 0)
+          ) > 0.01
+          and (sde:online_requests:rate5m >= 0.5)
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: 输出 token 计数缺失
+          description: '{{ $labels.engine }} / {{ $labels.arm }} 缺失计数的请求超过 1%，请确认流式 usage 支持。'

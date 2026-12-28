@@ -1,0 +1,53 @@
+fuzzy_compare: true
+rule_files:
+  - rules.yml
+evaluation_interval: 15s
+tests:
+  - name: Online and dataset observations stay separate
+    interval: 15s
+    input_series:
+      - series: 'up{job="spec-eval"}'
+        values: '1+0x30'
+      - series: 'sde_requests_total{source="online",experiment="ab",workload="chat",arm="spec",engine="vllm"}'
+        values: '0+30x30'
+      - series: 'sde_good_requests_total{source="online",experiment="ab",workload="chat",arm="spec",engine="vllm"}'
+        values: '0+27x30'
+      - series: 'sde_requests_total{source="dataset",experiment="ab",workload="chat",arm="spec",engine="vllm"}'
+        values: '0+600x30'
+      - series: 'sde_good_requests_total{source="dataset",experiment="ab",workload="chat",arm="spec",engine="vllm"}'
+        values: '0+600x30'
+    promql_expr_test:
+      - expr: sde:online_requests:rate5m
+        eval_time: 6m
+        exp_samples:
+          - labels: 'sde:online_requests:rate5m{experiment="ab",workload="chat",arm="spec",engine="vllm"}'
+            value: 2
+      - expr: sde:online_slo:ratio5m
+        eval_time: 6m
+        exp_samples:
+          - labels: 'sde:online_slo:ratio5m{experiment="ab",workload="chat",arm="spec",engine="vllm"}'
+            value: 0.9
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: SDELowOnlineSLO
+        exp_alerts:
+          - exp_labels:
+              experiment: ab
+              workload: chat
+              arm: spec
+              engine: vllm
+              severity: warning
+            exp_annotations:
+              summary: 线上联合达标率持续低于示例阈值
+              description: 'ab / chat / vllm / spec 近五分钟达标率低于 95%，检查流量结构与尾延迟。'
+  - name: Idle instances do not fail the online SLO
+    interval: 15s
+    input_series:
+      - series: 'sde_requests_total{source="online"}'
+        values: '0+0x30'
+      - series: 'sde_good_requests_total{source="online"}'
+        values: '0+0x30'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: SDELowOnlineSLO
+        exp_alerts: []

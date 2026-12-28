@@ -1,0 +1,15 @@
+# Optional textfile collector. No host PID, root mount, published port or full machine telemetry.
+services:
+  profile-exporter:
+    image: prom/node-exporter:v1.10.2
+    command:
+      - --collector.disable-defaults
+      - --collector.textfile
+      - --collector.textfile.directory=/snapshots
+    volumes:
+      - "${SDE_PROFILE_DIR:-./deploy/profile}:/snapshots:ro"
+    restart: unless-stopped
+
+  prometheus:
+    volumes:
+      - ./deploy/profile/target.json:/etc/prometheus/profile-targets.json:ro

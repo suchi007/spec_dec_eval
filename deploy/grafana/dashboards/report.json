@@ -1,0 +1,2611 @@
+{
+  "uid": "sde-report",
+  "title": "投机解码 · 配对评估",
+  "schemaVersion": 40,
+  "version": 1,
+  "editable": false,
+  "refresh": "15s",
+  "tags": [
+    "spec-eval"
+  ],
+  "timezone": "browser",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "切换到线上与引擎观测",
+      "url": "/d/sde-live"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "name": "experiment",
+        "label": "实验",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "sde-prom"
+        },
+        "query": "label_values(sde_report_pairs, experiment)",
+        "definition": "label_values(sde_report_pairs, experiment)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "current": {}
+      },
+      {
+        "type": "query",
+        "name": "workload",
+        "label": "任务",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "sde-prom"
+        },
+        "query": "label_values(sde_report_pairs{experiment=\"${experiment:raw}\"}, workload)",
+        "definition": "label_values(sde_report_pairs{experiment=\"${experiment:raw}\"}, workload)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "current": {}
+      },
+      {
+        "type": "query",
+        "name": "qps",
+        "label": "设定 QPS",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "sde-prom"
+        },
+        "query": "label_values(sde_report_pairs{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\"}, qps)",
+        "definition": "label_values(sde_report_pairs{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\"}, qps)",
+        "refresh": 2,
+        "sort": 3,
+        "multi": false,
+        "includeAll": false,
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**${experiment} / ${workload} / ${qps} QPS**　同输入、同发送计划的配对回放。蓝色为基线，绿色为投机。实验 demo 为合成数据。缺少完整配对时不作收益判断。"
+      },
+      "transparent": true
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "证据完整性",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_valid{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\"}",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "完整",
+                  "color": "green"
+                },
+                "0": {
+                  "text": "不足",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "验收结果",
+      "gridPos": {
+        "x": 4,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_pass{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\"} and (sde_report_valid{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\"} == 1)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "通过",
+                  "color": "green"
+                },
+                "0": {
+                  "text": "未通过",
+                  "color": "red"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "配对回放组数",
+      "gridPos": {
+        "x": 8,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_pairs{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\"}",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "每卡达标吞吐变化",
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_gain_ratio{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",bound=\"point\"} and on(experiment,workload,qps) (sde_report_valid{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\"} == 1)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1,
+          "noValue": "—",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "orange"
+              },
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "95% 区间下界",
+      "gridPos": {
+        "x": 16,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_gain_ratio{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",bound=\"lower\"} and on(experiment,workload,qps) (sde_report_valid{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\"} == 1)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1,
+          "noValue": "—",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "orange"
+              },
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "95% 区间上界",
+      "gridPos": {
+        "x": 20,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_gain_ratio{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",bound=\"upper\"} and on(experiment,workload,qps) (sde_report_valid{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\"} == 1)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1,
+          "noValue": "—",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "orange"
+              },
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "bargauge",
+      "title": "每卡达标吞吐",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "含排空的达标请求速率除以该组分配卡数。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"goodput_per_card\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"goodput_per_card\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:req/s/卡",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "type": "bargauge",
+      "title": "全部请求达标率",
+      "gridPos": {
+        "x": 8,
+        "y": 7,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "失败、不可测量和超出任一服务预算均不达标。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"slo_ratio\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"slo_ratio\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "bargauge",
+      "title": "每百万达标输出成本",
+      "gridPos": {
+        "x": 16,
+        "y": 7,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "两组使用同一币种，成本越低越好。无达标输出时缺省。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"cost_per_million\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"cost_per_million\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "type": "bargauge",
+      "title": "首字时延 p95",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "实际发送至首个内容回包。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"ttft_p95_ms\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"ttft_p95_ms\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "type": "bargauge",
+      "title": "每个输出 token 时延 p95",
+      "gridPos": {
+        "x": 8,
+        "y": 12,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "先计算每请求 TPOT。单 token 请求不参与分位数。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"tpot_p95_ms\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"tpot_p95_ms\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "type": "bargauge",
+      "title": "末字时延 p95",
+      "gridPos": {
+        "x": 16,
+        "y": 12,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "请求级端到端完成时间，按成功请求计算。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"e2e_p95_ms\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"e2e_p95_ms\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "type": "bargauge",
+      "title": "最长可见停顿 p99",
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "每请求最长可见回包间隔的 p99。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"max_gap_p99_ms\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"max_gap_p99_ms\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "type": "bargauge",
+      "title": "总输出速率",
+      "gridPos": {
+        "x": 8,
+        "y": 17,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "成功请求的输出量，缺少 usage 时不进行猜测。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"output_tps\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"output_tps\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:tok/s",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "type": "bargauge",
+      "title": "达标输出速率",
+      "gridPos": {
+        "x": 16,
+        "y": 17,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "仅计入满足联合时延条件的请求输出。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"good_tps\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"good_tps\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:tok/s",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "type": "bargauge",
+      "title": "发送请求数",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "核对相同请求计划。仅数量一致不足以证明逐请求配对。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"requests\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"requests\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "type": "bargauge",
+      "title": "请求成功率",
+      "gridPos": {
+        "x": 8,
+        "y": 22,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "正常完成数除以全部发送请求数。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"success_ratio\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"success_ratio\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "type": "bargauge",
+      "title": "达标请求速率",
+      "gridPos": {
+        "x": 16,
+        "y": 22,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "达标请求数除以完整测量时间。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"goodput_rps\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"goodput_rps\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "type": "bargauge",
+      "title": "分配卡数",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "组资源占用，包含草稿、目标和预填充分摊。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"cards\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"cards\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:卡",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 21,
+      "type": "bargauge",
+      "title": "计量不完整的成功请求",
+      "gridPos": {
+        "x": 8,
+        "y": 27,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "有成功响应，缺流式内容时延或 token 数等必要证据。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"unmeasurable\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"unmeasurable\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "type": "bargauge",
+      "title": "压测端发送延迟 p99",
+      "gridPos": {
+        "x": 16,
+        "y": 27,
+        "w": 8,
+        "h": 5
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "text",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "过大的调度滞后会污染开环条件。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"lag_p99_ms\",arm=\"base\"}",
+          "legendFormat": "基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",metric=\"lag_p99_ms\",arm=\"spec\"}",
+          "legendFormat": "投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "基线"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "投机"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "type": "stat",
+      "title": "按配置验收的主指标改善",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 10,
+        "h": 5
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "goodput_per_card 表示达标吞吐增长，e2e_p95_ms 表示末字 p95 下降。正数均为改善。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_score_ratio{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\",bound=\"point\"} and on(experiment,workload,qps) (sde_report_valid{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\"} == 1)",
+          "legendFormat": "{{primary}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "未通过或证据不足的原因",
+      "gridPos": {
+        "x": 10,
+        "y": 32,
+        "w": 14,
+        "h": 5
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "name",
+        "colorMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_issue{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\"} or label_replace((sde_report_valid{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\"} unless on(experiment,workload,qps) sde_report_issue{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",qps=\"${qps:raw}\"}), \"reason\", \"无异常项\", \"experiment\", \".+\")",
+          "legendFormat": "{{reason}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 25,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**解释结果**　每卡吞吐区间按整组配对重采样。验收还取决于选定主指标、质量、错误率、尾延迟与成本。中间结果可能变化，请等待回放完成。"
+      },
+      "transparent": true
+    },
+    {
+      "id": 26,
+      "type": "bargauge",
+      "title": "各负载的每卡达标请求速率",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "text",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "跨设定 QPS 概览。仅显示证据完整的档位。需要额外检查排队斜率才能判断稳定容量。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",metric=\"goodput_per_card\",arm=\"base\"} and on(experiment,workload,qps) (sde_report_valid{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\"} == 1)",
+          "legendFormat": "{{qps}} QPS · 基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",metric=\"goodput_per_card\",arm=\"spec\"} and on(experiment,workload,qps) (sde_report_valid{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\"} == 1)",
+          "legendFormat": "{{qps}} QPS · 投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:req/s/卡",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 27,
+      "type": "bargauge",
+      "title": "各负载的达标率",
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "text",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "跨设定 QPS 概览。仅显示证据完整的档位。需要额外检查排队斜率才能判断稳定容量。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",metric=\"slo_ratio\",arm=\"base\"} and on(experiment,workload,qps) (sde_report_valid{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\"} == 1)",
+          "legendFormat": "{{qps}} QPS · 基线",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_report_value{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\",metric=\"slo_ratio\",arm=\"spec\"} and on(experiment,workload,qps) (sde_report_valid{experiment=\"${experiment:raw}\",workload=\"${workload:raw}\"} == 1)",
+          "legendFormat": "{{qps}} QPS · 投机",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 28,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**原生离线批处理（所有实验，独立于上方筛选）**　按整批墙钟时间对比。离线批处理不包含流式首字、最长停顿和线上达标率。"
+      },
+      "transparent": true
+    },
+    {
+      "id": 29,
+      "type": "stat",
+      "title": "每卡输出速率",
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 12,
+        "h": 6
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_offline_value{metric=\"tokens_per_card\"}",
+          "legendFormat": "{{experiment}} · {{workload}} · {{engine}} · {{arm}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:tok/s/卡",
+          "decimals": 2,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 30,
+      "type": "stat",
+      "title": "每百万输出成本",
+      "gridPos": {
+        "x": 12,
+        "y": 51,
+        "w": 12,
+        "h": 6
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_offline_value{metric=\"cost_per_million\"}",
+          "legendFormat": "{{experiment}} · {{workload}} · {{engine}} · {{arm}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 31,
+      "type": "stat",
+      "title": "每卡吞吐变化",
+      "gridPos": {
+        "x": 0,
+        "y": 57,
+        "w": 12,
+        "h": 6
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_offline_gain_ratio{bound=\"point\"}",
+          "legendFormat": "{{experiment}} · {{workload}} · {{engine}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 32,
+      "type": "stat",
+      "title": "独立配对组数",
+      "gridPos": {
+        "x": 12,
+        "y": 57,
+        "w": 12,
+        "h": 6
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_offline_pairs",
+          "legendFormat": "{{experiment}} · {{workload}} · {{engine}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 33,
+      "type": "stat",
+      "title": "原生批处理输出核对",
+      "gridPos": {
+        "x": 0,
+        "y": 63,
+        "w": 8,
+        "h": 6
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "value"
+      },
+      "description": "每一对回放都必须有相同的输出摘要与 token 数。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_offline_matching_output",
+          "legendFormat": "{{experiment}} · {{workload}} · {{engine}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "不匹配",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "一致",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 34,
+      "type": "stat",
+      "title": "每卡吞吐变化 95% 区间下界",
+      "gridPos": {
+        "x": 8,
+        "y": 63,
+        "w": 8,
+        "h": 6
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none"
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_offline_gain_ratio{bound=\"lower\"}",
+          "legendFormat": "{{experiment}} · {{workload}} · {{engine}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 35,
+      "type": "stat",
+      "title": "每卡吞吐变化 95% 区间上界",
+      "gridPos": {
+        "x": 16,
+        "y": 63,
+        "w": 8,
+        "h": 6
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none"
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sde-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sde-prom"
+          },
+          "expr": "sde_offline_gain_ratio{bound=\"upper\"}",
+          "legendFormat": "{{experiment}} · {{workload}} · {{engine}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

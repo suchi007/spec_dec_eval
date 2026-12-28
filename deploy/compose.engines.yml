@@ -1,0 +1,13 @@
+# docker compose -f docker-compose.yml -f deploy/compose.engines.yml up -d
+services:
+  collector:
+    command: ["serve", "--host", "0.0.0.0", "--port", "9108",
+              "--db", "/data/events.sqlite3", "--config", "/config/evaluation.yaml",
+              "--engines", "/etc/spec-eval/engines.yaml"]
+    volumes:
+      - "${SDE_ENGINES_PATH:-./examples/engines.yaml}:/etc/spec-eval/engines.yaml:ro"
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    environment:
+      SDE_SPEC_KEY: "${SDE_SPEC_KEY:-}"
+      SDE_BASE_KEY: "${SDE_BASE_KEY:-}"
